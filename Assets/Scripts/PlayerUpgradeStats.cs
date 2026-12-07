@@ -10,6 +10,7 @@ public sealed class PlayerUpgradeStats : MonoBehaviour
 
     private PlayerUnit player;
     private PlayerMovement movement;
+    public PlayerAbilities Abilities { get; private set; }
 
     public float DamageBonus { get; private set; }
     public float RangeBonus { get; private set; }
@@ -24,6 +25,7 @@ public sealed class PlayerUpgradeStats : MonoBehaviour
     {
         player = GetComponent<PlayerUnit>();
         movement = GetComponent<PlayerMovement>();
+        Abilities = GetComponent<PlayerAbilities>();
         if (weaponSlots == null)
         {
             weaponSlots = GetComponentInChildren<WeaponSlotController>(true);
