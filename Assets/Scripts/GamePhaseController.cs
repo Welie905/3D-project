@@ -23,7 +23,7 @@ public sealed class GamePhaseController : MonoBehaviour
     [SerializeField, Tooltip("結果階段顯示的既有 UI Root。")]
     private GameObject resultUIRoot;
 
-    [SerializeField, Tooltip("負責將生存時間填入既有結果頁的組件。")]
+    [SerializeField, Tooltip("負責顯示結果資料，可不指定。")]
     private ResultScreenPresenter resultPresenter;
 
     [Header("遊戲結束")]
@@ -83,9 +83,15 @@ public sealed class GamePhaseController : MonoBehaviour
         float finalSeconds = survivalTimer.ElapsedSeconds;
 
         CurrentPhase = GamePhase.Result;
+        PlayerUnit player = gameManager.Player;
+        if (resultPresenter != null)
+        {
+            resultPresenter.ShowResult(finalSeconds, gameManager.KillCount,
+                player != null ? player.Level : null,
+                player != null ? player.MaxHealth : null);
+        }
+
         battleUIRoot.SetActive(false);
-        resultUIRoot.SetActive(true);
-        resultPresenter.ShowSurvivalTime(finalSeconds);
 
         if (pauseOnResult)
         {
@@ -93,14 +99,15 @@ public sealed class GamePhaseController : MonoBehaviour
             pausedByController = true;
         }
 
+        resultUIRoot.SetActive(true);
+
         Debug.Log($"已進入結果階段，生存時間：{finalSeconds:0.0} 秒。", this);
     }
 
     private bool ValidateConfiguration()
     {
         if (gameManager == null || survivalTimer == null ||
-            battleUIRoot == null || resultUIRoot == null ||
-            resultPresenter == null)
+            battleUIRoot == null || resultUIRoot == null)
         {
             Debug.LogError("階段控制器缺少必要的 Inspector 參照。", this);
             return false;
@@ -119,3 +126,4 @@ public sealed class GamePhaseController : MonoBehaviour
         return true;
     }
 }
+

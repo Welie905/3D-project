@@ -4,22 +4,40 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class ResultScreenPresenter : MonoBehaviour
 {
-    [Header("既有結果頁文字")]
-    [SerializeField, Tooltip("指定 ResultUIRoot 下的 TextTime_Value。")]
-    private Text textTimeValue;
+    [Header("結果頁文字，可留空")]
+    [SerializeField] private Text textTimeValue;
+    [SerializeField] private Text textScoreValue;
+    [SerializeField] private Text textKillValue;
+    [SerializeField] private Text textLevelValue;
+    [SerializeField] private Text textMaxHealthValue;
+
+    [Header("分數設定")]
+    [SerializeField, Min(0)] private int pointsPerKill = 1;
+
+    public void ShowResult(float elapsedSeconds, int killCount,
+        int? level, float? maxHealth)
+    {
+        ShowSurvivalTime(elapsedSeconds);
+        int safeKills = Mathf.Max(0, killCount);
+        long score = (long)safeKills * Mathf.Max(0, pointsPerKill);
+
+        SetText(textScoreValue, score.ToString());
+        SetText(textKillValue, safeKills.ToString());
+        SetText(textLevelValue, level?.ToString() ?? "-");
+        SetText(textMaxHealthValue, maxHealth?.ToString("0.#") ?? "-");
+    }
 
     public void ShowSurvivalTime(float elapsedSeconds)
     {
-        if (textTimeValue == null)
-        {
-            Debug.LogError("結果頁尚未指定 TextTime_Value 文字元件。", this);
-            return;
-        }
-
         int totalSeconds = Mathf.Max(0, Mathf.FloorToInt(elapsedSeconds));
-        int minutes = totalSeconds / 60;
-        int seconds = totalSeconds % 60;
+        SetText(textTimeValue, $"{totalSeconds / 60:00}:{totalSeconds % 60:00}");
+    }
 
-        textTimeValue.text = $"{minutes:00}:{seconds:00}";
+    private static void SetText(Text target, string value)
+    {
+        if (target != null)
+        {
+            target.text = value;
+        }
     }
 }
