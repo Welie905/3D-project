@@ -56,6 +56,12 @@ public sealed class InfiniteGroundController : MonoBehaviour
 
     private void LateUpdate()
     {
+        // 玩家死亡時 DeadModule 會銷毀玩家物件，地面停在原地即可。
+        if (target == null)
+        {
+            return;
+        }
+
         RefreshGround(false);
     }
 
