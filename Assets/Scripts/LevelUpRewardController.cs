@@ -23,6 +23,7 @@ public sealed class LevelUpRewardController : MonoBehaviour
     private readonly List<UpgradeReward> candidates = new();
     private readonly List<UpgradeReward> choices = new();
     private readonly UnityAction[] listeners = new UnityAction[3];
+    private CardSlotTween cardSlotTween;
     private int pendingRewards;
     private bool pausedForReward;
     private bool choosing;
@@ -60,6 +61,9 @@ public sealed class LevelUpRewardController : MonoBehaviour
             listeners[i] = () => Choose(index);
             choiceCards[i].ChoiceButton.onClick.AddListener(listeners[i]);
         }
+        if (!levelUpPanel.TryGetComponent(out cardSlotTween))
+            cardSlotTween = levelUpPanel.AddComponent<CardSlotTween>();
+
         levelUpPanel.SetActive(false);
         player.LevelChanged += HandleLevelChanged;
         gameManager.GameOverStarted += HandleGameOver;
@@ -72,10 +76,8 @@ public sealed class LevelUpRewardController : MonoBehaviour
         if (choiceCards != null)
         {
             for (int i = 0; i < Mathf.Min(choiceCards.Length, listeners.Length); i++)
-            {
                 if (choiceCards[i] != null && choiceCards[i].ChoiceButton != null && listeners[i] != null)
                     choiceCards[i].ChoiceButton.onClick.RemoveListener(listeners[i]);
-            }
         }
         if (pausedForReward && (gameManager == null || !gameManager.IsGameOver))
             Time.timeScale = previousTimeScale;
@@ -87,7 +89,6 @@ public sealed class LevelUpRewardController : MonoBehaviour
         pendingRewards++;
         UpdatePendingCount();
         if (pausedForReward) return;
-
         previousTimeScale = Time.timeScale;
         Time.timeScale = 0f;
         pausedForReward = true;
@@ -100,10 +101,9 @@ public sealed class LevelUpRewardController : MonoBehaviour
         choices.Clear();
         foreach (UpgradeReward reward in rewards)
         {
-            if (reward != null && reward.CanApply(upgradeStats) && !candidates.Contains(reward))
+            if (reward != null && reward.Weight > 0 && reward.CanApply(upgradeStats) && !candidates.Contains(reward))
                 candidates.Add(reward);
         }
-
         if (candidates.Count == 0)
         {
             Debug.LogWarning("獎勵池沒有可用選項，本次剩餘升級獎勵略過。", this);
@@ -111,15 +111,13 @@ public sealed class LevelUpRewardController : MonoBehaviour
             FinishRewards();
             return;
         }
-
         int count = Mathf.Min(choiceCards.Length, candidates.Count);
         for (int i = 0; i < count; i++)
         {
-            int index = Random.Range(0, candidates.Count);
+            int index = RewardWeightedPicker.PickIndex(candidates);
             choices.Add(candidates[index]);
             candidates.RemoveAt(index);
         }
-
         for (int i = 0; i < choiceCards.Length; i++)
         {
             bool visible = i < choices.Count;
@@ -128,6 +126,7 @@ public sealed class LevelUpRewardController : MonoBehaviour
             card.gameObject.SetActive(visible);
         }
         levelUpPanel.SetActive(true);
+        cardSlotTween.Play(choiceCards);
     }
 
     private void Choose(int index)
@@ -135,7 +134,6 @@ public sealed class LevelUpRewardController : MonoBehaviour
         if (!pausedForReward || choosing || pendingRewards <= 0 ||
             gameManager.IsGameOver || player == null || player.IsDead ||
             index < 0 || index >= choices.Count) return;
-
         choosing = true;
         try
         {
@@ -146,7 +144,6 @@ public sealed class LevelUpRewardController : MonoBehaviour
                 ShowChoices();
                 return;
             }
-
             Debug.Log($"已取得升級獎勵：{reward.Title}。", this);
             if (gameManager.IsGameOver) return;
             pendingRewards--;
@@ -154,10 +151,7 @@ public sealed class LevelUpRewardController : MonoBehaviour
             if (pendingRewards > 0) ShowChoices();
             else FinishRewards();
         }
-        finally
-        {
-            choosing = false;
-        }
+        finally { choosing = false; }
     }
 
     private void FinishRewards()
